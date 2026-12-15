@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Life Quest – AI</title>
+<style>
+  :root{--bg:#0f1226;--card:#20264a;--accent:#6c5ce7;--accent2:#00d2ff;--gold:#ffd166;--green:#06d6a0;--red:#ef476f;--text:#eef1ff;--muted:#9aa3c7}
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+  body{background:radial-gradient(circle at 20% 10%,#1e2450,#0f1226 60%);color:var(--text);min-height:100vh}
+  button{cursor:pointer;border:none;font-family:inherit}
+  .hidden{display:none!important}
+
+  #onboarding{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .onboard-card{background:linear-gradient(145deg,#232a55,#171c3c);border:1px solid #343c6e;border-radius:24px;padding:36px;max-width:540px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.5);text-align:center}
+  .logo{font-size:44px;margin-bottom:8px}
+  h1{font-size:26px;background:linear-gradient(90deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:22px;line-height:1.7}
+  .mic-zone{display:flex;flex-direction:column;align-items:center;gap:14px;margin:18px 0}
+  .mic-btn{width:110px;height:110px;border-radius:50%;background:linear-gradient(145deg,var(--accent),#4b3fc4);color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;transition:.3s}
+  .mic-btn.recording{background:linear-gradient(145deg,var(--red),#c92a52);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,71,111,.6)}70%{box-shadow:0 0 0 25px rgba(239,71,111,0)}100%{box-shadow:0 0 0 0 rgba(239,71,111,0)}}
+  .timer{font-size:20px;font-weight:700;color:var(--gold);letter-spacing:2px}
+  .hint{color:var(--muted);font-size:13px}
+  .btn{padding:13px 26px;border-radius:14px;font-size:15px;font-weight:700;transition:.2s;background:var(--accent);color:#fff}
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+  .btn.ghost{background:transparent;border:1px solid #4a5490;color:var(--text)}
+  .btn.green{background:var(--green);color:#06231b}
+  .btn.red{background:var(--red)}
+  .btn.gold{background:var(--gold);color:#3a2b00}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  input,textarea,select{width:100%;padding:13px 16px;border-radius:12px;border:1px solid #3a4380;background:#141936;color:var(--text);font-size:15px;outline:none;transition:.2s}
+  input:focus,textarea:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(0,210,255,.15)}
+  .field{margin-bottom:14px;text-align:right}
+  .field label{display:block;margin-bottom:6px;font-size:13px;color:var(--muted)}
+  .field small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+
+  #app{max-width:900px;margin:0 auto;padding:24px 18px 100px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .greet h2{font-size:22px}
+  .greet p{color:var(--muted);font-size:13px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .stat-box{background:linear-gradient(145deg,#2a3160,#1b2145);padding:10px 16px;border-radius:14px;text-align:center;border:1px solid #3a4380;min-width:80px}
+  .stat-box .v{font-size:18px;font-weight:800;color:var(--gold)}
+  .stat-box small{color:var(--muted);font-size:11px}
+  .icon-btn{width:42px;height:42px;border-radius:12px;background:#2a3160;border:1px solid #3a4380;font-size:18px;color:var(--text);display:flex;align-items:center;justify-content:center;transition:.2s}
+  .icon-btn:hover{background:#343c6e}
+  .icon-btn.muted{color:var(--red);border-color:var(--red)}
+  .xpbar{height:8px;background:#151a38;border-radius:8px;margin-bottom:22px;overflow:hidden}
+  .xpbar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--green));transition:width .6s}
+
+  .assistant-bubble{background:linear-gradient(145deg,#2a3160,#1e2450);border:1px solid #4a5490;border-radius:16px;padding:14px 18px;margin-bottom:18px;font-size:14px;color:#d6dbff;line-height:1.7;position:relative;min-height:50px}
+  .assistant-bubble::before{content:'🤖';position:absolute;top:-12px;right:16px;background:#20264a;padding:2px 8px;border-radius:10px;font-size:14px;border:1px solid #4a5490}
+
+  .add-box{background:var(--card);border:1px solid #333c6e;border-radius:20px;padding:20px;margin-bottom:22px}
+  .add-box h3{font-size:16px;margin-bottom:14px;color:var(--accent2)}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media(max-width:600px){.grid3{grid-template-columns:1fr}}
+
+  .task-card{background:linear-gradient(145deg,#242b52,#1a2044);border:1px solid #333c6e;border-radius:18px;padding:16px 18px;margin-bottom:14px;transition:.25s;position:relative}
+  .task-card:hover{transform:translateY(-2px);border-color:#4a5490}
+  .task-card.done{opacity:.6;border-color:var(--green)}
+  .task-card.active{border-color:var(--accent2);box-shadow:0 0 20px rgba(0,210,255,.25)}
+  .task-card.done .t-name{text-decoration:line-through}
+  .t-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .t-name{font-size:16px;font-weight:700;margin-bottom:3px}
+  .t-desc{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5}
+  .t-meta{display:flex;gap:14px;font-size:12px;color:var(--accent2);flex-wrap:wrap;margin-bottom:10px}
+  .t-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .t-actions .btn{padding:9px 16px;font-size:13px;border-radius:10px}
+  .del{background:transparent;color:var(--red);font-size:18px;padding:4px 8px;border-radius:8px;align-self:flex-start}
+  .del:hover{background:rgba(239,71,111,.15)}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px}
+
+  .task-timer{background:#141936;border:1px solid #3a4380;border-radius:10px;padding:8px 14px;display:inline-flex;align-items:center;gap:10px;font-weight:700;color:var(--gold);font-size:15px;margin-top:6px}
+  .task-timer.expired{color:var(--red);border-color:var(--red)}
+  .task-timer .tt-label{font-size:11px;color:var(--muted);font-weight:400}
+
+  .chip{display:inline-block;background:rgba(108,92,231,.2);color:#c9c0ff;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+  .chip.gold{background:rgba(255,209,102,.2);color:var(--gold)}
+  .chip.green{background:rgba(6,214,160,.2);color:var(--green)}
+  .chip.red{background:rgba(239,71,111,.2);color:var(--red)}
+
+  .modal-back{position:fixed;inset:0;background:rgba(5,7,20,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:900}
+  .modal{background:linear-gradient(145deg,#232a55,#171c3c);border:1px solid #4a5490;border-radius:22px;padding:28px;max-width:560px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6);max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:19px;margin-bottom:8px;color:var(--accent2)}
+  .modal p{color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:16px}
+  .modal .q-text{color:var(--text);font-size:16px;font-weight:700;margin-bottom:14px;line-height:1.6}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .modal-actions .btn{padding:11px 22px}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green);color:#06231b;padding:14px 24px;border-radius:14px;font-weight:700;transition:.4s;z-index:999;max-width:90vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.err{background:var(--red);color:#fff}
+  .toast.gold{background:var(--gold);color:#3a2b00}
+
+  .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+  .section-title h3{font-size:17px}
+
+  .steps-indicator{display:flex;gap:8px;justify-content:center;margin-bottom:22px}
+  .step-dot{width:32px;height:32px;border-radius:50%;background:#141936;border:1px solid #3a4380;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);font-weight:700}
+  .step-dot.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .step-dot.done{background:var(--green);color:#06231b;border-color:var(--green)}
+
+  .info-box{background:rgba(0,210,255,.08);border:1px solid rgba(0,210,255,.3);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#bfe9ff;line-height:1.7;text-align:right}
+  .info-box.warn{background:rgba(255,209,102,.08);border-color:rgba(255,209,102,.3);color:#ffe9b0}
+
+  .voice-bar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid #333c6e;border-radius:14px;padding:12px 16px}
+  .voice-bar .vb-title{font-size:13px;color:var(--muted);flex:1}
+  .voice-bar .btn{padding:8px 14px;font-size:13px;border-radius:10px}
+</style>
+</head>
+<body>
+
+<!-- ============ شاشة البداية ============ -->
+<div id="onboarding">
+  <div class="onboard-card">
+    <div class="logo">🎮✨</div>
+    <h1>My Life Quest – AI</h1>
+    <p class="sub">مساعد ذكي بصوتك الحقيقي. سجّل صوتك مرة واحدة، وهنستنسخه بالـ AI عشان يتكلم بصوتك في كل تذكيراتك.</p>
+
+    <div class="steps-indicator">
+      <div class="step-dot active" id="dot1">1</div>
+      <div class="step-dot" id="dot2">2</div>
+      <div class="step-dot" id="dot3">3</div>
+      <div class="step-dot" id="dot4">4</div>
+    </div>
+
+    <!-- الخطوة 1: إعداد المفاتيح -->
+    <div id="stepKeys">
+      <div class="info-box">
+        🔑 <strong>مفاتيح API:</strong> تُخزَّن على جهازك فقط (localStorage) ومش هتترفع على GitHub. لو نشرت الموقع للناس، لازم خادم وسيط.
+      </div>
+      <div class="field">
+        <label>OpenAI API Key</label>
+        <input id="openaiKey" type="password" placeholder="sk-..." dir="ltr"/>
+        <small>من platform.openai.com/api-keys</small>
+      </div>
+      <div class="field">
+        <label>ElevenLabs API Key</label>
+        <input id="elevenKey" type="password" placeholder="sk_..." dir="ltr"/>
+        <small>من elevenlabs.io/app/settings/api-keys (فعّل Voice Cloning)</small>
+      </div>
+      <div class="field">
+        <label>اسم الموديل الصوتي (اختياري)</label>
+        <input id="voiceModel" type="text" value="eleven_multilingual_v2" dir="ltr"/>
+        <small>افتراضي: eleven_multilingual_v2 (يدعم العربية)</small>
+      </div>
+      <button class="btn green" id="saveKeysBtn" style="width:100%">💾 حفظ المفاتيح والمتابعة</button>
+      <div class="hint" id="keyStatus" style="margin-top:10px"></div>
+    </div>
+
+    <!-- الخطوة 2: التسجيل -->
+    <div id="stepRecord" class="hidden">
+      <div class="mic-zone">
+        <button class="mic-btn" id="micBtn">🎤</button>
+        <div class="timer" id="timer">00:00</div>
+        <div class="hint" id="recHint">اضغط الميكروفون ثم اسمح بالوصول لبدء التسجيل (30 ثانية كافية)</div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="playBtn" disabled>▶ استماع</button>
+        <button class="btn red" id="redoBtn" disabled>↺ إعادة</button>
+      </div>
+      <div id="audioWrap" class="hidden" style="margin-top:12px"><audio id="audioPlayback" controls></audio></div>
+      <div style="margin-top:22px">
+        <button class="btn green" id="cloneBtn" disabled>🧬 استنساخ الصوت والمتابعة</button>
+      </div>
+      <div id="cloneStatus" class="hint" style="margin-top:10px"></div>
+    </div>
+
+    <!-- الخطوة 3: الاسم -->
+    <div id="stepName" class="hidden">
+      <div class="field">
+        <label>ما اسمك أيها البطل؟</label>
+        <input id="nameInput" placeholder="اكتب اسمك هنا..." maxlength="30"/>
+      </div>
+      <button class="btn green" id="startBtn" style="width:100%">🚀 ابدأ المهمة</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ التطبيق ============ -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="greet">
+      <h2 id="greetTxt">أهلاً بك 👋</h2>
+      <p id="dateTxt"></p>
+    </div>
+    <div class="stats">
+      <div class="stat-box"><div class="v" id="xpVal">0</div><small>XP</small></div>
+      <div class="stat-box"><div class="v" id="coinVal">0</div><small>🪙 Coins</small></div>
+      <div class="stat-box"><div class="v" id="levelVal">1</div><small>المستوى</small></div>
+      <button class="icon-btn" id="muteBtn" title="كتم/تشغيل">🔊</button>
+      <button class="icon-btn" id="replayBtn" title="إعادة آخر رسالة">🔁</button>
+      <button class="icon-btn" id="settingsBtn" title="الإعدادات">⚙️</button>
+    </div>
+  </header>
+  <div class="xpbar"><div id="xpFill"></div></div>
+
+  <div class="voice-bar">
+    <span class="vb-title">🎤 صوتك المستنسخ جاهز (Voice ID محفوظ)</span>
+    <button class="btn ghost" id="testVoiceBtn">▶ تجربة الصوت</button>
+    <button class="btn ghost" id="recloneBtn">↺ إعادة الاستنساخ</button>
+  </div>
+
+  <div class="assistant-bubble" id="assistantBubble">المساعد الذكي جاهز... جاري التحميل</div>
+
+  <div class="add-box">
+    <h3>➕ إضافة مهمة جديدة</h3>
+    <div class="field"><label>اسم المهمة</label><input id="tName" placeholder="مثال: مذاكرة HTML"/></div>
+    <div class="field"><label>وصف المهمة (مهم جداً لتوليد الأسئلة)</label><textarea id="tDesc" rows="2" placeholder="مثال: مذاكرة العناوين والفقرات والروابط في HTML"></textarea></div>
+    <div class="grid3">
+      <div class="field"><label>تاريخ التنفيذ</label><input id="tDate" type="date"/></div>
+      <div class="field"><label>وقت البدء</label><input id="tTime" type="time"/></div>
+      <div class="field"><label>المدة (دقيقة)</label><input id="tDuration" type="number" min="1" value="30"/></div>
+    </div>
+    <button class="btn green" id="addTaskBtn" style="width:100%">إضافة المهمة (مع توليد أسئلة AI)</button>
+  </div>
+
+  <div class="section-title"><h3>📋 مهامي</h3></div>
+  <div id="taskList"></div>
+</div>
+
+<div id="modalBack" class="modal-back hidden"><div class="modal" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ أدوات ============ */
+const $ = s => document.querySelector(s);
+const LS = { get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
+function toast(msg,type='ok'){ const t=$('#toast'); t.textContent=msg; t.className='toast show'+(type==='err'?' err':type==='gold'?' gold':''); clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast',3200); }
+function pad(n){return String(n).padStart(2,'0')}
+function fmtTime(sec){ sec=Math.max(0,sec); return pad(Math.floor(sec/60))+':'+pad(Math.floor(sec%60)); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============ IndexedDB للصوت الأصلي ============ */
+const IDB = (()=>{
+  let p=null;
+  function open(){
+    if(p) return p;
+    p=new Promise((res,rej)=>{
+      const r=indexedDB.open('mlq_voice_db',1);
+      r.onupgradeneeded=e=>{const db=e.target.result; if(!db.objectStoreNames.contains('voice')) db.createObjectStore('voice');};
+      r.onsuccess=e=>res(e.target.result); r.onerror=e=>rej(e.target.error);
+    });
+    return p;
+  }
+  return {
+    async set(k,v){ const db=await open(); return new Promise((res,rej)=>{const tx=db.transaction('voice','readwrite'); tx.objectStore('voice').put(v,k); tx.oncomplete=()=>res(); tx.onerror=e=>rej(e.target.error);}); },
+    async get(k){ const db=await open(); return new Promise((res,rej)=>{const tx=db.transaction('voice','readonly'); const r=tx.objectStore('voice').get(k); r.onsuccess=()=>res(r.result); r.onerror=e=>rej(e.target.error);}); },
+    async del(k){ const db=await open(); return new Promise((res,rej)=>{const tx=db.transaction('voice','readwrite'); tx.objectStore('voice').delete(k); tx.oncomplete=()=>res(); tx.onerror=e=>rej(e.target.error);}); }
+  };
+})();
+
+/* ============ الحالة ============ */
+let state = {
+  userName: LS.get('mlq_name') || '',
+  tasks: LS.get('mlq_tasks') || [],
+  xp: LS.get('mlq_xp') || 0,
+  coins: LS.get('mlq_coins') || 0,
+  voiceId: LS.get('mlq_voiceId') || null,
+  openaiKey: LS.get('mlq_openai') || '',
+  elevenKey: LS.get('mlq_eleven') || '',
+  voiceModel: LS.get('mlq_voiceModel') || 'eleven_multilingual_v2',
+  muted: LS.get('mlq_muted') ?? false
+};
+function saveAll(){
+  LS.set('mlq_name',state.userName);
+  LS.set('mlq_tasks',state.tasks);
+  LS.set('mlq_xp',state.xp);
+  LS.set('mlq_coins',state.coins);
+  LS.set('mlq_voiceId',state.voiceId);
+  LS.set('mlq_openai',state.openaiKey);
+  LS.set('mlq_eleven',state.elevenKey);
+  LS.set('mlq_voiceModel',state.voiceModel);
+  LS.set('mlq_muted',state.muted);
+}
+
+/* ============ التنقل بين الخطوات ============ */
+function setStep(n){
+  $('#stepKeys').classList.toggle('hidden', n!==1);
+  $('#stepRecord').classList.toggle('hidden', n!==2);
+  $('#stepName').classList.toggle('hidden', n!==3);
+  for(let i=1;i<=3;i++){
+    const d=$('#dot'+i);
+    d.classList.toggle('active', i===n);
+    d.classList.toggle('done', i<n);
+  }
+}
+
+/* ============ خطوة 1: المفاتيح ============ */
+if(state.openaiKey) $('#openaiKey').value=state.openaiKey;
+if(state.elevenKey) $('#elevenKey').value=state.elevenKey;
+$('#voiceModel').value=state.voiceModel;
+
+$('#saveKeysBtn').onclick = ()=>{
+  const o=$('#openaiKey').value.trim();
+  const e=$('#elevenKey').value.trim();
+  const m=$('#voiceModel').value.trim()||'eleven_multilingual_v2';
+  if(!o.startsWith('sk-')){ $('#keyStatus').textContent='❌ مفتاح OpenAI يجب أن يبدأ بـ sk-'; toast('مفتاح OpenAI غير صحيح','err'); return; }
+  if(e.length<10){ $('#keyStatus').textContent='❌ مفتاح ElevenLabs غير صحيح'; toast('مفتاح ElevenLabs غير صحيح','err'); return; }
+  state.openaiKey=o; state.elevenKey=e; state.voiceModel=m; saveAll();
+  $('#keyStatus').textContent='✅ تم الحفظ. جاري التحقق...';
+  // التحقق السريع من ElevenLabs
+  verifyEleven().then(ok=>{
+    if(ok){ $('#keyStatus').textContent='✅ المفاتيح تعمل!'; setTimeout(()=>setStep(2), 600); }
+    else { $('#keyStatus').textContent='⚠️ مفتاح ElevenLabs لا يعمل — تأكد من صلاحيات Voice Cloning'; toast('تحقق من مفتاح ElevenLabs','err'); }
+  });
+};
+
+async function verifyEleven(){
+  try{
+    const r=await fetch('https://api.elevenlabs.io/v1/user',{headers:{'xi-api-key':state.elevenKey}});
+    return r.ok;
+  }catch(e){ return false; }
+}
+
+/* ============ خطوة 2: التسجيل ============ */
+let mediaRecorder, chunks=[], recording=false, recTimer=null, recSec=0;
+let voiceBlob=null, voiceUrl=null;
+const micBtn=$('#micBtn'), timerEl=$('#timer'), recHint=$('#recHint');
+
+async function startRecording(){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم الميكروفون');
+    recHint.textContent='جارٍ طلب إذن الميكروفون...';
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    chunks=[];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+    mediaRecorder.onstop = ()=>{
+      voiceBlob = new Blob(chunks,{type:'audio/webm'});
+      if(voiceUrl) URL.revokeObjectURL(voiceUrl);
+      voiceUrl = URL.createObjectURL(voiceBlob);
+      $('#audioPlayback').src = voiceUrl;
+      $('#audioWrap').classList.remove('hidden');
+      $('#playBtn').disabled=false; $('#redoBtn').disabled=false; $('#cloneBtn').disabled=false;
+      recHint.textContent='تم التسجيل ✅ اضغط "استنساخ الصوت" لتحويله لصوتك الدائم';
+      stream.getTracks().forEach(t=>t.stop());
+    };
+    mediaRecorder.start();
+    recording=true; micBtn.classList.add('recording'); micBtn.textContent='⏹';
+    recHint.textContent='جارٍ التسجيل... اضغط لإيقاف';
+    recSec=0; timerEl.textContent='00:00';
+    recTimer=setInterval(()=>{ recSec++; timerEl.textContent=fmtTime(recSec); if(recSec>=30) stopRecording(); },1000);
+  }catch(err){ recHint.textContent='تعذّر: '+err.message; toast('يرجى السماح بالميكروفون','err'); }
+}
+function stopRecording(){ if(mediaRecorder && recording){ mediaRecorder.stop(); recording=false; clearInterval(recTimer); micBtn.classList.remove('recording'); micBtn.textContent='🎤'; } }
+micBtn.onclick = ()=> recording ? stopRecording() : startRecording();
+$('#playBtn').onclick = ()=>{ const a=$('#audioPlayback'); a.currentTime=0; a.play(); };
+$('#redoBtn').onclick = ()=>{ voiceBlob=null; if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;} $('#audioWrap').classList.add('hidden'); $('#playBtn').disabled=true; $('#redoBtn').disabled=true; $('#cloneBtn').disabled=true; timerEl.textContent='00:00'; recHint.textContent='اضغط الميكروفون للتسجيل من جديد'; };
+
+/* ============ استنساخ الصوت (ElevenLabs مباشر) ============ */
+$('#cloneBtn').onclick = async ()=>{
+  if(!voiceBlob){ toast('سجّل صوتك أولاً','err'); return; }
+  $('#cloneBtn').disabled=true;
+  $('#cloneStatus').textContent='⏳ جاري رفع الصوت واستنساخه... (قد يستغرق 10-30 ثانية)';
+  try{
+    const fd = new FormData();
+    fd.append('name', `MLQ_${Date.now()}`);
+    fd.append('files', voiceBlob, 'voice.webm');
+    fd.append('description', 'My Life Quest user voice');
+    const r = await fetch('https://api.elevenlabs.io/v1/voices/add', {
+      method:'POST',
+      headers:{'xi-api-key': state.elevenKey},
+      body: fd
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.detail?.message || data.message || 'فشل الاستنساخ');
+    state.voiceId = data.voice_id; saveAll();
+    await IDB.set('userVoice', voiceBlob); // نحفظ التسجيل الأصلي أيضاً
+    $('#cloneStatus').textContent='✅ تم استنساخ صوتك بنجاح! Voice ID محفوظ.';
+    toast('تم استنساخ صوتك 🧬','gold');
+    setTimeout(()=>setStep(3), 900);
+  }catch(e){
+    $('#cloneStatus').textContent='❌ '+e.message;
+    $('#cloneBtn').disabled=false;
+    toast('فشل الاستنساخ: '+e.message,'err');
+  }
+};
+
+/* ============ خطوة 3: الاسم ============ */
+$('#startBtn').onclick = ()=>{
+  const name=$('#nameInput').value.trim();
+  if(name.length<2){ toast('اكتب اسماً صحيحاً','err'); return; }
+  state.userName=name; saveAll(); enterApp();
+};
+
+/* ============ المساعد الصوتي (OpenAI + ElevenLabs) ============ */
+let currentAudio=null, lastMessage='';
+function stopAllSpeech(){
+  if(currentAudio){ try{currentAudio.pause()}catch(e){} currentAudio=null; }
+  try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+}
+
+/* توليد رسالة ذكية من OpenAI حسب الموقف */
+async function generateMessage(context, extra={}){
+  const contexts = {
+    welcome: `رحّب بالمستخدم ${state.userName} في My Life Quest بالعامية المصرية، واذكر أنك مستعد لمساعدته في مهامه. جملة واحدة قصيرة فقط.`,
+    task_added: `أخبر ${state.userName} أن مهمة "${extra.taskName||''}" تمت إضافتها بنجاح، وشجعه بطريقة ذكية غير مكررة. جملة واحدة.`,
+    task_start: `أخبر ${state.userName} أن وقت مهمة "${extra.taskName||''}" حان، وحفزه على البدء. جملة واحدة.`,
+    time_up: `أخبر ${state.userName} أن وقت مهمة "${extra.taskName||''}" انتهى، واسأله هل أنجزها. جملة واحدة.`,
+    quiz_start: `أخبر ${state.userName} أنك ستبدأ اختباراً قصيراً للتأكد من فهمه لمهمة "${extra.taskName||''}". جملة واحدة.`,
+    correct: `أخبر ${state.userName} أن إجابته صحيحة، وشجعه. جملة واحدة.`,
+    wrong: `أخبر ${state.userName} أن إجابته غير صحيحة، واشرح له الإجابة الصحيحة "${extra.correctAnswer||''}" بطريقة بسيطة. جملة واحدة.`,
+    passed: `أخبر ${state.userName} أنه اجتاز الاختبار بنجاح وحصل على مكافأته. جملة واحدة.`,
+    break_start: `أخبر ${state.userName} أن وقت الاستراحة بدأ، وخذ نفساً عميقاً. جملة واحدة.`
+  };
+  try{
+    const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.openaiKey},
+      body: JSON.stringify({
+        model:'gpt-4o-mini',
+        messages:[
+          {role:'system', content:'أنت مساعد صوتي ودود. اكتب جملة عربية مصرية واحدة فقط، قصيرة وطبيعية. لا تستخدم علامات اقتباس.'},
+          {role:'user', content: contexts[context] || contexts.welcome}
+        ],
+        temperature:0.8
+      })
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error?.message || 'OpenAI error');
+    return data.choices[0].message.content.trim();
+  }catch(e){
+    console.warn('OpenAI msg error', e);
+    return `يا ${state.userName}، جاهز نكمل؟`;
+  }
+}
+
+/* تحويل النص لصوت المستخدم المستنسخ */
+async function speakWithClonedVoice(text){
+  if(!state.voiceId){
+    if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(text); u.lang='ar-EG'; speechSynthesis.speak(u); }
+    return;
+  }
+  try{
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${state.voiceId}`, {
+      method:'POST',
+      headers:{'xi-api-key': state.elevenKey, 'Content-Type':'application/json'},
+      body: JSON.stringify({
+        text,
+        model_id: state.voiceModel,
+        voice_settings: { stability:0.5, similarity_boost:0.75 }
+      })
+    });
+    if(!r.ok){ const err=await r.json().catch(()=>({})); throw new Error(err.detail?.message || 'TTS failed'); }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    currentAudio = new Audio(url);
+    currentAudio.volume = 0.9;
+    currentAudio.play().catch(()=>{});
+  }catch(e){
+    console.warn('TTS error, fallback', e);
+    if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(text); u.lang='ar-EG'; speechSynthesis.speak(u); }
+  }
+}
+
+async function say(context, extra={}){
+  if(state.muted) return;
+  stopAllSpeech();
+  const text = await generateMessage(context, extra);
+  lastMessage = text;
+  showBubble(text);
+  await speakWithClonedVoice(text);
+}
+
+function showBubble(text){ const b=$('#assistantBubble'); if(b) b.textContent='🤖 '+text; }
+
+$('#muteBtn').onclick = ()=>{ state.muted=!state.muted; saveAll(); $('#muteBtn').textContent=state.muted?'🔇':'🔊'; $('#muteBtn').classList.toggle('muted',state.muted); if(state.muted) stopAllSpeech(); };
+$('#replayBtn').onclick = ()=>{ if(lastMessage) speakWithClonedVoice(lastMessage); };
+
+/* ============ دخول التطبيق ============ */
+function enterApp(){
+  $('#onboarding').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#greetTxt').textContent = `أهلاً ${state.userName} 👋`;
+  $('#dateTxt').textContent = new Date().toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  $('#muteBtn').textContent = state.muted?'🔇':'🔊';
+  renderStats(); renderTasks(); startGlobalTicker();
+  setTimeout(()=>say('welcome'), 700);
+}
+
+/* ============ إحصائيات ============ */
+function levelOf(xp){ return Math.floor(xp/100)+1; }
+function renderStats(){ $('#xpVal').textContent=state.xp; $('#coinVal').textContent=state.coins; $('#levelVal').textContent=levelOf(state.xp); $('#xpFill').style.width=(state.xp%100)+'%'; }
+
+/* ============ المهام ============ */
+function renderTasks(){
+  const list=$('#taskList');
+  if(state.tasks.length===0){ list.innerHTML='<div class="empty">لا توجد مهام بعد 🌱 أضف مهمتك الأولى!</div>'; return; }
+  list.innerHTML='';
+  state.tasks.forEach(t=>{
+    const card=document.createElement('div');
+    card.className='task-card'+(t.done?' done':'')+(t.running?' active':'');
+    card.dataset.id=t.id;
+    let timerHtml='';
+    if(!t.done){
+      if(t.running && t.endAt){
+        const left=Math.max(0,Math.floor((t.endAt-Date.now())/1000));
+        timerHtml=`<div class="task-timer ${left<=0?'expired':''}" data-timer="${t.id}"><span>⏱</span><span class="tt-val">${fmtTime(left)}</span><span class="tt-label">${left<=0?'انتهى الوقت':'متبقٍ'}</span></div>`;
+      } else {
+        timerHtml=`<div class="task-timer"><span>⏱</span><span class="tt-val">${t.duration} د</span><span class="tt-label">لم تبدأ</span></div>`;
+      }
+    }
+    card.innerHTML=`
+      <div class="t-head">
+        <div style="flex:1">
+          <div class="t-name">${escapeHtml(t.name)}</div>
+          ${t.desc?`<div class="t-desc">${escapeHtml(t.desc)}</div>`:''}
+          <div class="t-meta">
+            ${t.date?`<span>📅 ${t.date}</span>`:''}
+            ${t.time?`<span>⏰ ${t.time}</span>`:''}
+            ${t.done?`<span class="chip green">✔ مُنجزة</span>`:''}
+            ${t.running && !t.done?`<span class="chip">🔥 جارية</span>`:''}
+            ${t.questions?`<span class="chip">🧠 ${t.questions.length} أسئلة</span>`:''}
+          </div>
+          ${timerHtml}
+        </div>
+        ${t.done?'':'<button class="del" title="حذف">🗑</button>'}
+      </div>
+      ${t.done?'':`
+      <div class="t-actions">
+        ${!t.running?`<button class="btn green act-start">▶ ابدأ المؤقت</button>`:''}
+        ${t.running?`<button class="btn red act-stop">⏸ إيقاف</button>`:''}
+        <button class="btn gold act-finish">🏁 أنهيت المهمة</button>
+      </div>`}
+    `;
+    const delBtn=card.querySelector('.del'); if(delBtn) delBtn.onclick=()=>{ if(confirm('حذف المهمة؟')) removeTask(t.id); };
+    const sb=card.querySelector('.act-start'); if(sb) sb.onclick=()=>startTaskTimer(t.id);
+    const tb=card.querySelector('.act-stop'); if(tb) tb.onclick=()=>stopTaskTimer(t.id);
+    const fb=card.querySelector('.act-finish'); if(fb) fb.onclick=()=>onFinishPressed(t.id);
+    list.appendChild(card);
+  });
+}
+
+/* توليد أسئلة عبر OpenAI */
+async function generateQuestions(taskName, taskDesc, duration){
+  const prompt = `أنت معلم ذكي. بناءً على المهمة التالية، أنشئ 3 أسئلة منطقية مرتبطة مباشرة بمحتوى المهمة.
+
+اسم المهمة: ${taskName}
+وصف المهمة: ${taskDesc}
+المدة: ${duration} دقيقة
+
+القواعد:
+- الأسئلة يجب أن تكون مرتبطة حرفياً بما في الوصف.
+- لا تسأل عن شيء غير مذكور في الوصف.
+- اجعل الإجابات قصيرة ومحددة.
+- أعطني النتيجة بصيغة JSON فقط:
+{"questions":[{"q":"نص السؤال","answers":["إجابة صحيحة","إجابة بديلة"],"hint":"تلميح بسيط"}]}
+
+اكتب بالعربية المصرية البسيطة.`;
+
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.openaiKey},
+    body: JSON.stringify({
+      model:'gpt-4o-mini',
+      messages:[
+        {role:'system', content:'أنت معلم ذكي تنتج JSON صالح فقط بدون أي نص إضافي.'},
+        {role:'user', content: prompt}
+      ],
+      temperature:0.4,
+      response_format:{type:'json_object'}
+    })
+  });
+  const data = await r.json();
+  if(!r.ok) throw new Error(data.error?.message || 'OpenAI error');
+  return JSON.parse(data.choices[0].message.content).questions || [];
+}
+
+async function addTask(){
+  const name=$('#tName').value.trim();
+  const desc=$('#tDesc').value.trim();
+  const date=$('#tDate').value;
+  const time=$('#tTime').value;
+  const duration=parseInt($('#tDuration').value)||30;
+  if(name.length<2){ toast('اكتب اسم مهمة صحيح','err'); return; }
+  if(desc.length<5){ toast('اكتب وصفاً أوضح لتوليد الأسئلة','err'); return; }
+
+  $('#addTaskBtn').disabled=true; $('#addTaskBtn').textContent='⏳ جاري توليد أسئلة AI...';
+  try{
+    const questions = await generateQuestions(name, desc, duration);
+    state.tasks.push({
+      id: Date.now()+Math.random(), name, desc, date, time, duration,
+      done:false, running:false, endAt:null, attempts:0, reminderShown:false,
+      questions, currentQ:0, usedQuestions:[]
+    });
+    saveAll(); renderTasks();
+    $('#tName').value=''; $('#tDesc').value=''; $('#tDate').value=''; $('#tTime').value=''; $('#tDuration').value='30';
+    toast(`✅ أُضيفت المهمة مع ${questions.length} أسئلة AI`,'gold');
+    say('task_added', { taskName:name });
+  }catch(e){
+    toast('فشل توليد الأسئلة: '+e.message,'err');
+  }finally{
+    $('#addTaskBtn').disabled=false; $('#addTaskBtn').textContent='إضافة المهمة (مع توليد أسئلة AI)';
+  }
+}
+function removeTask(id){ state.tasks=state.tasks.filter(x=>x.id!==id); saveAll(); renderTasks(); }
+$('#addTaskBtn').onclick=addTask;
+
+/* ============ المؤقت ============ */
+function startTaskTimer(id){
+  const t=state.tasks.find(x=>x.id===id); if(!t||t.done) return;
+  t.running=true; t.endAt=Date.now()+(t.duration*60*1000); t.reminderShown=false;
+  saveAll(); renderTasks(); toast('بدأ المؤقت ⏱');
+  say('task_start', { taskName:t.name });
+}
+function stopTaskTimer(id){ const t=state.tasks.find(x=>x.id===id); if(!t) return; t.running=false; t.endAt=null; saveAll(); renderTasks(); }
+
+let ticker=null;
+function startGlobalTicker(){
+  if(ticker) clearInterval(ticker);
+  ticker=setInterval(()=>{
+    state.tasks.forEach(t=>{
+      if(t.done || !t.running || !t.endAt) return;
+      const left=Math.floor((t.endAt-Date.now())/1000);
+      const el=document.querySelector(`[data-timer="${t.id}"] .tt-val`);
+      if(el){
+        el.textContent=fmtTime(Math.max(0,left));
+        const p=el.closest('.task-timer'); if(left<=0) p.classList.add('expired');
+        const lbl=p.querySelector('.tt-label'); if(lbl) lbl.textContent=left<=0?'انتهى الوقت':'متبقٍ';
+      }
+      if(left<=0 && !t.reminderShown){ t.reminderShown=true; saveAll(); onTaskTimeUp(t.id); }
+    });
+  },1000);
+}
+
+function onTaskTimeUp(taskId){
+  const t=state.tasks.find(x=>x.id===taskId); if(!t||t.done) return;
+  say('time_up', { taskName:t.name });
+  if(document.querySelector('.modal-back:not(.hidden)')) return;
+  setTimeout(()=>openTimeUpModal(taskId), 1500);
+}
+
+/* ============ Modal: انتهاء الوقت ============ */
+function openTimeUpModal(taskId){
+  const t=state.tasks.find(x=>x.id===taskId); if(!t) return;
+  $('#modalBox').innerHTML=`
+    <h3>⏰ انتهى وقت المهمة</h3>
+    <p>مهمة: <strong>${escapeHtml(t.name)}</strong></p>
+    <div class="q-text">هل خلصت المهمة؟</div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnLater">⏳ ذكّرني بعد 5 دقائق</button>
+      <button class="btn red" id="btnNo">❌ لا</button>
+      <button class="btn green" id="btnYes">✅ نعم</button>
+    </div>`;
+  $('#modalBack').classList.remove('hidden');
+  $('#btnYes').onclick=()=>{ closeModal(); say('quiz_start', { taskName:t.name }); setTimeout(()=>openQuizModal(taskId), 1200); };
+  $('#btnNo').onclick=()=>{ closeModal(); openReasonModal(taskId); };
+  $('#btnLater').onclick=()=>{ closeModal(); t.endAt=Date.now()+5*60*1000; t.reminderShown=false; saveAll(); renderTasks(); toast('هيتم التذكير بعد 5 دقائق ⏳'); };
+}
+
+/* ============ Modal: سبب عدم الإنجاز ============ */
+function openReasonModal(taskId){
+  const t=state.tasks.find(x=>x.id===taskId); if(!t) return;
+  $('#modalBox').innerHTML=`
+    <h3>🤔 إيه اللي منعك؟</h3>
+    <p>مهمة: <strong>${escapeHtml(t.name)}</strong></p>
+    <div class="field"><label>اختر السبب</label>
+      <select id="reasonSel">
+        <option value="busy">كنت مشغولاً</option>
+        <option value="hard">المهمة صعبة</option>
+        <option value="forgot">نسيت المهمة</option>
+        <option value="time">الوقت غير كافٍ</option>
+        <option value="other">سبب آخر</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnCancel">إلغاء</button>
+      <button class="btn green" id="btnReschedule">🔄 إعادة تنظيم</button>
+    </div>`;
+  $('#modalBack').classList.remove('hidden');
+  $('#btnCancel').onclick=closeModal;
+  $('#btnReschedule').onclick=()=>{
+    const reason=$('#reasonSel').value;
+    const extra={busy:15,hard:30,forgot:10,time:20,other:15}[reason]||15;
+    t.duration+=extra; t.running=true; t.endAt=Date.now()+(extra*60*1000); t.reminderShown=false; t.attempts=0;
+    saveAll(); renderTasks(); closeModal();
+    toast(`تمت إعادة التنظيم — ${extra} دقيقة إضافية 🔄`);
+  };
+}
+
+/* ============ زر "أنهيت المهمة" ============ */
+function onFinishPressed(taskId){
+  const t=state.tasks.find(x=>x.id===taskId); if(!t||t.done) return;
+  t.running=false; t.endAt=null; saveAll(); renderTasks();
+  say('quiz_start', { taskName:t.name });
+  setTimeout(()=>openQuizModal(taskId), 1200);
+}
+
+/* ============ نظام الاختبار الذكي ============ */
+async function openQuizModal(taskId){
+  const t=state.tasks.find(x=>x.id===taskId); if(!t||t.done) return;
+  if(!t.questions || t.questions.length===0){
+    toast('لا توجد أسئلة لهذه المهمة','err'); return;
+  }
+  const qIndex = t.currentQ || 0;
+  if(qIndex >= t.questions.length){
+    closeModal();
+    completeTask(taskId);
+    return;
+  }
+  const q = t.questions[qIndex];
+  $('#modalBox').innerHTML=`
+    <h3>🧠 اختبار التأكد (${qIndex+1}/${t.questions.length})</h3>
+    <p>جاوب صح عشان المهمة تُعتمد وتاخد مكافأتك.</p>
+    <div class="q-text">${escapeHtml(q.q)}</div>
+    <div class="field"><label>إجابتك</label><input id="quizAnswer" placeholder="اكتب إجابتك..."/></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnCancelQuiz">لاحقاً</button>
+      <button class="btn green" id="btnSubmitQuiz">تأكيد الإجابة</button>
+    </div>`;
+  $('#modalBack').classList.remove('hidden');
+  setTimeout(()=>$('#quizAnswer').focus(),100);
+
+  $('#btnCancelQuiz').onclick=closeModal;
+  $('#btnSubmitQuiz').onclick=async ()=>{
+    const ans=$('#quizAnswer').value.trim();
+    if(ans.length<1){ toast('اكتب إجابة أولاً','err'); return; }
+    $('#btnSubmitQuiz').disabled=true; $('#btnSubmitQuiz').textContent='⏳ جاري التقييم...';
+    try{
+      const ev = await evaluateAnswer(q.q, q.answers, ans, t.desc);
+      if(ev.correct){
+        t.currentQ = qIndex+1; saveAll();
+        say('correct');
+        toast('✅ إجابة صحيحة!','gold');
+        setTimeout(()=>openQuizModal(taskId), 1500);
+      } else {
+        t.attempts=(t.attempts||0)+1; saveAll(); renderTasks();
+        say('wrong', { correctAnswer: ev.correctAnswer || q.answers[0] });
+        toast('❌ إجابة غير صحيحة — حاول تاني','err');
+        $('#btnSubmitQuiz').disabled=false; $('#btnSubmitQuiz').textContent='تأكيد الإجابة';
+        $('#modalBox').querySelector('.q-text').innerHTML = `${escapeHtml(q.q)}<br><small style="color:var(--gold)">💡 ${escapeHtml(q.hint||'ركز في التفاصيل')}</small>`;
+      }
+    }catch(e){
+      toast('فشل التقييم: '+e.message,'err');
+      $('#btnSubmitQuiz').disabled=false; $('#btnSubmitQuiz').textContent='تأكيد الإجابة';
+    }
+  };
+}
+
+/* تقييم الإجابة عبر OpenAI */
+async function evaluateAnswer(question, correctAnswers, userAnswer, taskDesc){
+  try{
+    const prompt = `قيّم إجابة المستخدم على السؤال التالي. كن متسامحاً مع اختلاف الصياغة، لكن لا تقبل إجابة خاطئة.
+
+السؤال: ${question}
+الإجابات الصحيحة المحتملة: ${JSON.stringify(correctAnswers)}
+إجابة المستخدم: ${userAnswer}
+سياق المهمة: ${taskDesc}
+
+أعد JSON فقط:
+{"correct": true/false, "reason": "سبب مختصر", "correctAnswer": "الإجابة النموذجية"}`;
+    const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.openaiKey},
+      body: JSON.stringify({
+        model:'gpt-4o-mini',
+        messages:[
+          {role:'system', content:'أنت مصحح ذكي. أعد JSON صالح فقط.'},
+          {role:'user', content: prompt}
+        ],
+        temperature:0.2,
+        response_format:{type:'json_object'}
+      })
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error?.message || 'OpenAI error');
+    return JSON.parse(data.choices[0].message.content);
+  }catch(e){
+    console.warn('Evaluate error, fallback', e);
+    // fallback: مطابقة بسيطة
+    const norm=s=>String(s).toLowerCase().replace(/[^\u0600-\u06FFa-z0-9\s]/g,'').trim();
+    const ua=norm(userAnswer);
+    const ok=correctAnswers.some(a=>ua.includes(norm(a))||norm(a).includes(ua));
+    return { correct:ok, correctAnswer:correctAnswers[0] };
+  }
+}
+
+/* ============ إكمال المهمة ============ */
+function completeTask(taskId){
+  const t=state.tasks.find(x=>x.id===taskId); if(!t||t.done) return;
+  t.done=true; t.running=false; t.endAt=null;
+  const xpGain=10, coinGain=5;
+  state.xp+=xpGain; state.coins+=coinGain;
+  saveAll(); renderStats(); renderTasks();
+  toast(`🎉 أحسنت ${state.userName}! +${xpGain} XP و +${coinGain} 🪙`,'gold');
+  say('passed');
+  setTimeout(()=>say('break_start'), 4000);
+}
+
+/* ============ Modal Helpers ============ */
+function closeModal(){ $('#modalBack').classList.add('hidden'); $('#modalBox').innerHTML=''; }
+$('#modalBack').onclick=(e)=>{ if(e.target.id==='modalBack') closeModal(); };
+
+/* ============ شريط الصوت ============ */
+$('#testVoiceBtn').onclick = ()=>{ say('welcome'); };
+$('#recloneBtn').onclick = async ()=>{
+  if(!confirm('إعادة تسجيل صوتك من جديد؟')) return;
+  await IDB.del('userVoice').catch(()=>{});
+  state.voiceId=null; saveAll();
+  $('#app').classList.add('hidden');
+  $('#onboarding').classList.remove('hidden');
+  setStep(2);
+  recHint.textContent='اضغط الميكروفون للتسجيل من جديد';
+  timerEl.textContent='00:00';
+  $('#audioWrap').classList.add('hidden');
+  $('#playBtn').disabled=true; $('#redoBtn').disabled=true; $('#cloneBtn').disabled=true;
+};
+
+/* ============ الإعدادات ============ */
+$('#settingsBtn').onclick = ()=>{
+  $('#modalBox').innerHTML=`
+    <h3>⚙️ الإعدادات</h3>
+    <div class="field"><label>اسمك</label><input id="setName" value="${escapeHtml(state.userName)}"/></div>
+    <div class="field"><label>OpenAI Key</label><input id="setOpenai" type="password" value="${escapeHtml(state.openaiKey)}" dir="ltr"/></div>
+    <div class="field"><label>ElevenLabs Key</label><input id="setEleven" type="password" value="${escapeHtml(state.elevenKey)}" dir="ltr"/></div>
+    <div class="field"><label>Voice Model</label><input id="setVoiceModel" value="${escapeHtml(state.voiceModel)}" dir="ltr"/></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="btnCancelSet">إلغاء</button>
+      <button class="btn green" id="btnSaveSet">حفظ</button>
+    </div>`;
+  $('#modalBack').classList.remove('hidden');
+  $('#btnCancelSet').onclick=closeModal;
+  $('#btnSaveSet').onclick=()=>{
+    state.userName=$('#setName').value.trim()||state.userName;
+    state.openaiKey=$('#setOpenai').value.trim();
+    state.elevenKey=$('#setEleven').value.trim();
+    state.voiceModel=$('#setVoiceModel').value.trim()||'eleven_multilingual_v2';
+    saveAll();
+    $('#greetTxt').textContent=`أهلاً ${state.userName} 👋`;
+    closeModal(); toast('تم حفظ الإعدادات ✅');
+  };
+};
+
+/* ============ الإقلاع ============ */
+(async function init(){
+  // استرجاع الصوت الأصلي من IndexedDB
+  try{
+    const blob = await IDB.get('userVoice');
+    if(blob){ voiceBlob = blob; voiceUrl = URL.createObjectURL(blob); }
+  }catch(e){}
+
+  if(state.userName && state.voiceId && state.openaiKey && state.elevenKey){
+    enterApp(); return;
+  }
+  // لو المفاتيح محفوظة، ابدأ من حيث توقف
+  if(state.openaiKey && state.elevenKey){
+    if(!state.voiceId){ setStep(2); if(state.userName) $('#nameInput').value=state.userName; }
+    else if(!state.userName){ setStep(3); }
+    else { setStep(1); }
+  } else {
+    setStep(1);
+  }
+})();
+</script>
+</body>
+</html>
